@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.local
+.idea/
+.vscode/
+.ipynb_checkpoints/
+.DS_Store
+*.log
+
+# database files
+*.db
+*.mydb
+data/*.bin
+data/*.idx
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# build
+build/
+dist/
