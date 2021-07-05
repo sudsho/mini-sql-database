@@ -48,6 +48,8 @@ class Parser:
         t = self._peek()
         if t.kind == "KW_CREATE":
             stmt = self._parse_create()
+        elif t.kind == "KW_INSERT":
+            stmt = self._parse_insert()
         else:
             raise ParseError("unsupported statement at pos %d: %s" % (t.pos, t.kind))
         # optional trailing ;
@@ -82,6 +84,41 @@ class Parser:
             break
         self._eat("RPAREN")
         return a.CreateTable(name_tok.value, cols)
+
+    # --- INSERT -----------------------------------------------------------
+    def _parse_insert(self):
+        self._eat("KW_INSERT")
+        self._eat("KW_INTO")
+        table = self._eat("IDENT").value
+        cols = None
+        if self._check("LPAREN"):
+            self.i += 1
+            cols = [self._eat("IDENT").value]
+            while self._check("COMMA"):
+                self.i += 1
+                cols.append(self._eat("IDENT").value)
+            self._eat("RPAREN")
+        self._eat("KW_VALUES")
+        self._eat("LPAREN")
+        values = [self._parse_literal()]
+        while self._check("COMMA"):
+            self.i += 1
+            values.append(self._parse_literal())
+        self._eat("RPAREN")
+        return a.Insert(table, cols, values)
+
+    def _parse_literal(self):
+        t = self._peek()
+        if t.kind == "NUMBER":
+            self.i += 1
+            return a.Literal(t.value, ty.INTEGER)
+        if t.kind == "STRING":
+            self.i += 1
+            return a.Literal(t.value, ty.TEXT)
+        if t.kind == "KW_NULL":
+            self.i += 1
+            return a.Literal(None, ty.NULL)
+        raise ParseError("expected literal, got %s" % t.kind)
 
 
 def parse(sql):
