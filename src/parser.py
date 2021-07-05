@@ -1,0 +1,90 @@
+"""Recursive descent parser.
+
+Takes a token list (from lexer.tokenize) and produces AST nodes.
+
+Grammar (rough):
+    statement := create | insert | select | update | delete
+    create    := CREATE TABLE ident '(' col_def (',' col_def)* ')'
+    col_def   := ident TYPE
+"""
+
+from . import ast as a
+from . import types as ty
+
+
+class ParseError(Exception):
+    pass
+
+
+class Parser:
+    def __init__(self, tokens):
+        self.toks = tokens
+        self.i = 0
+
+    # --- token helpers ----------------------------------------------------
+    def _peek(self, off=0):
+        return self.toks[self.i + off]
+
+    def _eat(self, kind, value=None):
+        t = self.toks[self.i]
+        if t.kind != kind or (value is not None and t.value != value):
+            raise ParseError(
+                "expected %s%s, got %s(%r) at pos %d"
+                % (kind, ("="+repr(value)) if value else "", t.kind, t.value, t.pos)
+            )
+        self.i += 1
+        return t
+
+    def _check(self, kind, value=None):
+        t = self.toks[self.i]
+        if t.kind != kind:
+            return False
+        if value is not None and t.value != value:
+            return False
+        return True
+
+    # --- entrypoint -------------------------------------------------------
+    def parse(self):
+        t = self._peek()
+        if t.kind == "KW_CREATE":
+            stmt = self._parse_create()
+        else:
+            raise ParseError("unsupported statement at pos %d: %s" % (t.pos, t.kind))
+        # optional trailing ;
+        if self._check("SEMI"):
+            self.i += 1
+        if not self._check("EOF"):
+            raise ParseError("trailing tokens after statement")
+        return stmt
+
+    # --- CREATE TABLE -----------------------------------------------------
+    def _parse_create(self):
+        self._eat("KW_CREATE")
+        self._eat("KW_TABLE")
+        name_tok = self._eat("IDENT")
+        self._eat("LPAREN")
+        cols = []
+        while True:
+            col_name = self._eat("IDENT").value
+            t = self._peek()
+            if t.kind == "KW_INTEGER":
+                self.i += 1
+                col_type = ty.INTEGER
+            elif t.kind == "KW_TEXT":
+                self.i += 1
+                col_type = ty.TEXT
+            else:
+                raise ParseError("expected type, got %s" % t.kind)
+            cols.append((col_name, col_type))
+            if self._check("COMMA"):
+                self.i += 1
+                continue
+            break
+        self._eat("RPAREN")
+        return a.CreateTable(name_tok.value, cols)
+
+
+def parse(sql):
+    from .lexer import tokenize
+    toks = tokenize(sql)
+    return Parser(toks).parse()
