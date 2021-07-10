@@ -52,6 +52,10 @@ class Parser:
             stmt = self._parse_insert()
         elif t.kind == "KW_SELECT":
             stmt = self._parse_select()
+        elif t.kind == "KW_UPDATE":
+            stmt = self._parse_update()
+        elif t.kind == "KW_DELETE":
+            stmt = self._parse_delete()
         else:
             raise ParseError("unsupported statement at pos %d: %s" % (t.pos, t.kind))
         # optional trailing ;
@@ -212,6 +216,39 @@ class Parser:
             self._eat("RPAREN")
             return inner
         raise ParseError("unexpected token in expression: %s" % t.kind)
+
+    # --- UPDATE / DELETE --------------------------------------------------
+    def _parse_update(self):
+        self._eat("KW_UPDATE")
+        table = self._eat("IDENT").value
+        self._eat("KW_SET")
+        assigns = [self._parse_assignment()]
+        while self._check("COMMA"):
+            self.i += 1
+            assigns.append(self._parse_assignment())
+        where = None
+        if self._check("KW_WHERE"):
+            self.i += 1
+            where = self._parse_expr()
+        return a.Update(table, assigns, where)
+
+    def _parse_assignment(self):
+        col_name = self._eat("IDENT").value
+        op = self._eat("OP")
+        if op.value != "=":
+            raise ParseError("expected = in assignment, got %s" % op.value)
+        expr = self._parse_expr()
+        return (a.Column(name=col_name), expr)
+
+    def _parse_delete(self):
+        self._eat("KW_DELETE")
+        self._eat("KW_FROM")
+        table = self._eat("IDENT").value
+        where = None
+        if self._check("KW_WHERE"):
+            self.i += 1
+            where = self._parse_expr()
+        return a.Delete(table, where)
 
     def _parse_select_list(self):
         if self._check("STAR"):
