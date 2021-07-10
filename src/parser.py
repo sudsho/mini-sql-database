@@ -128,8 +128,90 @@ class Parser:
         columns = self._parse_select_list()
         self._eat("KW_FROM")
         table = self._eat("IDENT").value
-        # leave WHERE/ORDER/LIMIT for the next pass
-        return a.Select(columns=columns, table=table)
+        where = None
+        if self._check("KW_WHERE"):
+            self.i += 1
+            where = self._parse_expr()
+        order_by = None
+        if self._check("KW_ORDER"):
+            self.i += 1
+            self._eat("KW_BY")
+            order_by = self._parse_order_list()
+        limit = None
+        if self._check("KW_LIMIT"):
+            self.i += 1
+            n = self._eat("NUMBER").value
+            limit = int(n)
+        return a.Select(columns=columns, table=table, where=where,
+                        order_by=order_by, limit=limit)
+
+    def _parse_order_list(self):
+        out = [self._parse_order_item()]
+        while self._check("COMMA"):
+            self.i += 1
+            out.append(self._parse_order_item())
+        return out
+
+    def _parse_order_item(self):
+        col = self._parse_column_ref()
+        direction = "ASC"
+        if self._check("KW_ASC"):
+            self.i += 1
+        elif self._check("KW_DESC"):
+            self.i += 1
+            direction = "DESC"
+        return (col, direction)
+
+    # --- expressions ------------------------------------------------------
+    def _parse_expr(self):
+        return self._parse_or()
+
+    def _parse_or(self):
+        left = self._parse_and()
+        while self._check("KW_OR"):
+            self.i += 1
+            right = self._parse_and()
+            left = a.BinaryOp("OR", left, right)
+        return left
+
+    def _parse_and(self):
+        left = self._parse_compare()
+        while self._check("KW_AND"):
+            self.i += 1
+            right = self._parse_compare()
+            left = a.BinaryOp("AND", left, right)
+        return left
+
+    def _parse_compare(self):
+        left = self._parse_atom()
+        if self._check("OP"):
+            op_tok = self._peek()
+            if op_tok.value in ("=", "<>", "<", "<=", ">", ">="):
+                self.i += 1
+                right = self._parse_atom()
+                return a.BinaryOp(op_tok.value, left, right)
+        return left
+
+    def _parse_atom(self):
+        t = self._peek()
+        if t.kind == "NUMBER":
+            self.i += 1
+            return a.Literal(t.value, ty.INTEGER)
+        if t.kind == "STRING":
+            self.i += 1
+            return a.Literal(t.value, ty.TEXT)
+        if t.kind == "KW_NULL":
+            self.i += 1
+            return a.Literal(None, ty.NULL)
+        if t.kind == "IDENT":
+            self.i += 1
+            return a.Column(name=t.value)
+        if t.kind == "LPAREN":
+            self.i += 1
+            inner = self._parse_expr()
+            self._eat("RPAREN")
+            return inner
+        raise ParseError("unexpected token in expression: %s" % t.kind)
 
     def _parse_select_list(self):
         if self._check("STAR"):
