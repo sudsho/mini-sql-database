@@ -50,6 +50,8 @@ class Parser:
             stmt = self._parse_create()
         elif t.kind == "KW_INSERT":
             stmt = self._parse_insert()
+        elif t.kind == "KW_SELECT":
+            stmt = self._parse_select()
         else:
             raise ParseError("unsupported statement at pos %d: %s" % (t.pos, t.kind))
         # optional trailing ;
@@ -119,6 +121,31 @@ class Parser:
             self.i += 1
             return a.Literal(None, ty.NULL)
         raise ParseError("expected literal, got %s" % t.kind)
+
+    # --- SELECT -----------------------------------------------------------
+    def _parse_select(self):
+        self._eat("KW_SELECT")
+        columns = self._parse_select_list()
+        self._eat("KW_FROM")
+        table = self._eat("IDENT").value
+        # leave WHERE/ORDER/LIMIT for the next pass
+        return a.Select(columns=columns, table=table)
+
+    def _parse_select_list(self):
+        if self._check("STAR"):
+            self.i += 1
+            return ["*"]
+        cols = [self._parse_column_ref()]
+        while self._check("COMMA"):
+            self.i += 1
+            cols.append(self._parse_column_ref())
+        return cols
+
+    def _parse_column_ref(self):
+        # IDENT  or  IDENT.IDENT
+        first = self._eat("IDENT").value
+        # we don't have a DOT token type yet; placeholder for table.col later
+        return a.Column(name=first)
 
 
 def parse(sql):
