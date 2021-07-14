@@ -44,7 +44,42 @@ class BTree:
             return None
         return self._search(node.children[i], key)
 
-    # --- insert (non-full subtree only for now) -------------------------
+    # --- insert ---------------------------------------------------------
+    def insert(self, key, value):
+        r = self.root
+        if len(r.keys) == 2 * self.t - 1:
+            new_root = _Node(leaf=False)
+            new_root.children.append(r)
+            self._split_child(new_root, 0)
+            self.root = new_root
+            self._insert_nonfull(new_root, key, value)
+        else:
+            self._insert_nonfull(r, key, value)
+
+    def _split_child(self, parent, idx):
+        """Split parent.children[idx] which is a full child."""
+        t = self.t
+        full = parent.children[idx]
+        new = _Node(leaf=full.leaf)
+        # move the right half of full's keys into `new`.
+        # for a leaf we take keys[t..2t-1] -> new; key t-1 stays as separator
+        # (this gives leaves a "duplicate" of the median, which is fine for
+        # B-tree-with-values-only-in-leaves; for an internal node we promote it)
+        if full.leaf:
+            new.keys = full.keys[t:]
+            new.values = full.values[t:]
+            full.keys = full.keys[:t]
+            full.values = full.values[:t]
+            sep_key = new.keys[0]
+        else:
+            new.keys = full.keys[t:]
+            new.children = full.children[t:]
+            sep_key = full.keys[t - 1]
+            full.keys = full.keys[:t - 1]
+            full.children = full.children[:t]
+        parent.keys.insert(idx, sep_key)
+        parent.children.insert(idx + 1, new)
+
     def insert_nonfull(self, key, value):
         """Insert assuming the root is not full. Splits will be added next."""
         self._insert_nonfull(self.root, key, value)
@@ -66,4 +101,9 @@ class BTree:
             while i >= 0 and key < node.keys[i]:
                 i -= 1
             i += 1
+            child = node.children[i]
+            if len(child.keys) == 2 * self.t - 1:
+                self._split_child(node, i)
+                if key > node.keys[i]:
+                    i += 1
             self._insert_nonfull(node.children[i], key, value)
