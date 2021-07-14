@@ -43,3 +43,27 @@ class BTree:
         if node.leaf:
             return None
         return self._search(node.children[i], key)
+
+    # --- insert (non-full subtree only for now) -------------------------
+    def insert_nonfull(self, key, value):
+        """Insert assuming the root is not full. Splits will be added next."""
+        self._insert_nonfull(self.root, key, value)
+
+    def _insert_nonfull(self, node, key, value):
+        i = len(node.keys) - 1
+        if node.leaf:
+            # find slot
+            while i >= 0 and key < node.keys[i]:
+                i -= 1
+            i += 1
+            # disallow duplicate keys for now
+            if i < len(node.keys) and node.keys[i] == key:
+                node.values[i] = value
+                return
+            node.keys.insert(i, key)
+            node.values.insert(i, value)
+        else:
+            while i >= 0 and key < node.keys[i]:
+                i -= 1
+            i += 1
+            self._insert_nonfull(node.children[i], key, value)
