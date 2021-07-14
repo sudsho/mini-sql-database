@@ -18,6 +18,27 @@ _CMP = {
 }
 
 
+def _arith_add(x, y):
+    return x + y
+
+
+def _arith_sub(x, y):
+    return x - y
+
+
+def _arith_mul(x, y):
+    return x * y
+
+
+def _arith_div(x, y):
+    if y == 0:
+        return None  # SQL behaviour: divide by zero -> NULL
+    return x // y if isinstance(x, int) and isinstance(y, int) else x / y
+
+
+_ARITH = {"+": _arith_add, "-": _arith_sub, "*": _arith_mul, "/": _arith_div}
+
+
 def eval_expr(expr, row, schema):
     """Evaluate an expression against (row, schema). Returns python value or None."""
     if isinstance(expr, a.Literal):
@@ -42,6 +63,8 @@ def eval_expr(expr, row, schema):
             return None  # SQL three-valued logic
         if expr.op in _CMP:
             return _CMP[expr.op](l, r)
+        if expr.op in _ARITH:
+            return _ARITH[expr.op](l, r)
         raise ValueError("unsupported operator: %s" % expr.op)
     raise TypeError("can't evaluate %r" % expr)
 
