@@ -107,3 +107,24 @@ class BTree:
                 if key > node.keys[i]:
                     i += 1
             self._insert_nonfull(node.children[i], key, value)
+
+    # --- delete ---------------------------------------------------------
+    def delete(self, key):
+        """Delete a key from the tree. Returns True if found, False if not."""
+        return self._delete(self.root, key)
+
+    def _delete(self, node, key):
+        # First cut, only handles leaf deletes. We'll add merging when keys
+        # are exhausted in another commit.
+        if node.leaf:
+            for i, k in enumerate(node.keys):
+                if k == key:
+                    del node.keys[i]
+                    del node.values[i]
+                    return True
+            return False
+        # internal: descend
+        i = 0
+        while i < len(node.keys) and key > node.keys[i]:
+            i += 1
+        return self._delete(node.children[i], key)
