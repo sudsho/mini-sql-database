@@ -17,10 +17,10 @@ import string
 
 
 KEYWORDS = {
-    "CREATE", "TABLE", "INSERT", "INTO", "VALUES",
+    "CREATE", "TABLE", "INDEX", "ON", "INSERT", "INTO", "VALUES",
     "SELECT", "FROM", "WHERE", "AND", "OR", "NOT",
     "ORDER", "BY", "ASC", "DESC", "LIMIT",
-    "UPDATE", "SET", "DELETE",
+    "UPDATE", "SET", "DELETE", "DROP",
     "INTEGER", "TEXT", "NULL",
     "TRUE", "FALSE",
 }

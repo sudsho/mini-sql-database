@@ -88,3 +88,10 @@ class Delete(Node):
     def __init__(self, table, where=None):
         self.table = table
         self.where = where
+
+
+class CreateIndex(Node):
+    def __init__(self, name, table, column):
+        self.name = name
+        self.table = table
+        self.column = column

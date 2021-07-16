@@ -65,9 +65,11 @@ class Parser:
             raise ParseError("trailing tokens after statement")
         return stmt
 
-    # --- CREATE TABLE -----------------------------------------------------
+    # --- CREATE TABLE / CREATE INDEX --------------------------------------
     def _parse_create(self):
         self._eat("KW_CREATE")
+        if self._check("KW_INDEX"):
+            return self._parse_create_index()
         self._eat("KW_TABLE")
         name_tok = self._eat("IDENT")
         self._eat("LPAREN")
@@ -90,6 +92,16 @@ class Parser:
             break
         self._eat("RPAREN")
         return a.CreateTable(name_tok.value, cols)
+
+    def _parse_create_index(self):
+        self._eat("KW_INDEX")
+        idx_name = self._eat("IDENT").value
+        self._eat("KW_ON")
+        table = self._eat("IDENT").value
+        self._eat("LPAREN")
+        col = self._eat("IDENT").value
+        self._eat("RPAREN")
+        return a.CreateIndex(idx_name, table, col)
 
     # --- INSERT -----------------------------------------------------------
     def _parse_insert(self):
