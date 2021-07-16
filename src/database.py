@@ -14,13 +14,14 @@ class Database:
     def __init__(self):
         self.catalog = Catalog()
         self.tables = {}
+        self.indexes = {}
 
     def execute(self, sql):
         """Run a single SQL statement. Returns (column_names, rows)
         for SELECT or (None, row_count) for DML/DDL."""
         stmt = parser_mod.parse(sql)
         plan = planner_mod.plan(stmt)
-        ctx = exec_mod.Context(self.catalog, self.tables)
+        ctx = exec_mod.Context(self.catalog, self.tables, self.indexes)
         # SELECTs come back as a plan tree; DDL/DML come back as the AST node.
         result, n = exec_mod.run(plan, ctx)
         from . import ast as a

@@ -15,11 +15,12 @@ class ExecError(Exception):
 
 
 class Context:
-    """Holds catalog + heap tables. Passed around the operator tree."""
+    """Holds catalog + heap tables + indexes. Passed around the operator tree."""
 
-    def __init__(self, catalog, tables):
+    def __init__(self, catalog, tables, indexes=None):
         self.catalog = catalog
         self.tables = tables  # dict[name -> HeapTable]
+        self.indexes = indexes if indexes is not None else {}  # name -> Index
 
 
 # --- DDL/DML execute ----------------------------------------------------
@@ -61,6 +62,21 @@ def _exec_update(stmt, ctx):
         table.update(rid, new_row)
         n += 1
     return [], n
+
+
+def _exec_create_index(stmt, ctx):
+    from .index import Index
+    if stmt.name in ctx.indexes:
+        raise ExecError("index %s already exists" % stmt.name)
+    schema = ctx.catalog.get(stmt.table)
+    col_idx = schema.col_index(stmt.column)
+    table = ctx.tables[stmt.table]
+    idx = Index(stmt.table, stmt.column)
+    for rid, row in table.scan():
+        if row[col_idx] is not None:
+            idx.add(row[col_idx], rid)
+    ctx.indexes[stmt.name] = idx
+    return [], 0
 
 
 def _exec_delete(stmt, ctx):
@@ -136,6 +152,8 @@ def run(stmt_or_plan, ctx):
         return _exec_update(stmt_or_plan, ctx)
     if isinstance(stmt_or_plan, a.Delete):
         return _exec_delete(stmt_or_plan, ctx)
+    if isinstance(stmt_or_plan, a.CreateIndex):
+        return _exec_create_index(stmt_or_plan, ctx)
     # else: this is a plan tree
     out = []
     last_schema = None
