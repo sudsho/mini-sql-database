@@ -108,6 +108,31 @@ class BTree:
                     i += 1
             self._insert_nonfull(node.children[i], key, value)
 
+    # --- range scan -----------------------------------------------------
+    def range_scan(self, lo=None, hi=None):
+        """Yield (key, value) pairs in [lo, hi]. Either side can be None."""
+        for k, v in self._inorder(self.root):
+            if lo is not None and k < lo:
+                continue
+            if hi is not None and k > hi:
+                break
+            yield k, v
+
+    def _inorder(self, node):
+        if node.leaf:
+            for k, v in zip(node.keys, node.values):
+                yield k, v
+            return
+        # interleave child traversals with separator keys
+        for i in range(len(node.keys)):
+            for kv in self._inorder(node.children[i]):
+                yield kv
+            # NOTE: for our leaf-only-values tree, the separator key is a
+            # duplicate of the smallest leaf key in children[i+1], so we
+            # don't yield it here; otherwise we'd see duplicates.
+        for kv in self._inorder(node.children[-1]):
+            yield kv
+
     # --- delete ---------------------------------------------------------
     def delete(self, key):
         """Delete a key from the tree. Returns True if found, False if not."""
