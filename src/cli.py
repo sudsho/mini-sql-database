@@ -29,8 +29,40 @@ def _print_table(cols, rows):
     print("(%d row%s)" % (len(rows), "" if len(rows) == 1 else "s"))
 
 
+def _run_script(db, path):
+    with open(path) as fh:
+        text = fh.read()
+    # split on ; ; ignore lines starting with --
+    statements = []
+    cur = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("--"):
+            continue
+        cur.append(line)
+        if ";" in line:
+            stmt = "\n".join(cur).strip().rstrip(";").strip()
+            if stmt:
+                statements.append(stmt)
+            cur = []
+    for sql in statements:
+        try:
+            cols, result = db.execute(sql)
+        except Exception as e:
+            print("error in %r: %s" % (sql.splitlines()[0], e))
+            continue
+        if cols is None:
+            print("ok (%d rows affected)" % result)
+        else:
+            _print_table(cols, result)
+
+
 def main(argv=None):
     db = Database()
+    if argv:
+        for path in argv:
+            _run_script(db, path)
+        return 0
     print("mini-sql-database v0.1, ctrl-d to exit")
     buf = []
     while True:
