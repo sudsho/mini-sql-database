@@ -71,9 +71,11 @@ def _plan_select(sel):
     op = SeqScan(sel.table)
     if sel.where is not None:
         op = Filter(op, sel.where)
-    op = Project(op, sel.columns)
+    # Sort BEFORE Project so ORDER BY can name columns that aren't projected
+    # out. (Otherwise SELECT name FROM users ORDER BY age fails.)
     if sel.order_by:
         op = Sort(op, sel.order_by)
+    op = Project(op, sel.columns)
     if sel.limit is not None:
         op = Limit(op, sel.limit)
     return op
