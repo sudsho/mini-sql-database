@@ -5,14 +5,22 @@ pythonic objects the executor can step through volcano-style.
 
 For now we don't do any optimization (no predicate pushdown, no
 index selection). That comes later. Just produce a correct plan.
+
+Operator constructors take (child, ...) so the tree reads bottom-up
+when printed.
 """
 
 from . import ast as a
 
 
+# Common base, just for repr / type-checking convenience.
+class _Op:
+    pass
+
+
 # ---- logical / physical operator nodes -------------------------------------
 
-class SeqScan:
+class SeqScan(_Op):
     def __init__(self, table):
         self.table = table
 
@@ -20,7 +28,7 @@ class SeqScan:
         return "SeqScan(%s)" % self.table
 
 
-class Filter:
+class Filter(_Op):
     def __init__(self, child, predicate):
         self.child = child
         self.predicate = predicate
@@ -29,7 +37,7 @@ class Filter:
         return "Filter(%r, %r)" % (self.predicate, self.child)
 
 
-class Project:
+class Project(_Op):
     def __init__(self, child, columns):
         self.child = child
         self.columns = columns
@@ -38,7 +46,7 @@ class Project:
         return "Project(%r, %r)" % (self.columns, self.child)
 
 
-class Sort:
+class Sort(_Op):
     def __init__(self, child, keys):
         self.child = child
         self.keys = keys  # list of (Column, "ASC"|"DESC")
@@ -47,13 +55,25 @@ class Sort:
         return "Sort(%r, %r)" % (self.keys, self.child)
 
 
-class Limit:
+class Limit(_Op):
     def __init__(self, child, n):
         self.child = child
         self.n = n
 
     def __repr__(self):
         return "Limit(%d, %r)" % (self.n, self.child)
+
+
+class IndexScan(_Op):
+    """Reserved for index-driven scans. Not yet emitted by the planner."""
+
+    def __init__(self, table, index_name, key_or_range):
+        self.table = table
+        self.index_name = index_name
+        self.key_or_range = key_or_range
+
+    def __repr__(self):
+        return "IndexScan(%s, %s, %r)" % (self.table, self.index_name, self.key_or_range)
 
 
 # ---- planner front-door ----------------------------------------------------
