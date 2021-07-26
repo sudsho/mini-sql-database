@@ -121,11 +121,12 @@ def test_range_hi_only():
 
 
 def test_stress_random_5k():
+    # NOTE: keep the seed stable so failures are reproducible.
     t = BTree(t=5)
-    rng = random.Random(7)
+    rng = random.Random(0xC0FFEE)
     keys = list(range(2000))
     rng.shuffle(keys)
     for k in keys:
         t.insert(k, k)
     for k in range(2000):
-        assert t.search(k) == k
+        assert t.search(k) == k, "missing key %d" % k
