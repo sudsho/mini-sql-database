@@ -35,13 +35,21 @@ class BTree:
         return self._search(self.root, key)
 
     def _search(self, node, key):
+        # find the first slot whose key is >= search key (lower_bound).
         i = 0
         while i < len(node.keys) and key > node.keys[i]:
             i += 1
-        if i < len(node.keys) and node.keys[i] == key and node.leaf:
-            return node.values[i]
         if node.leaf:
+            if i < len(node.keys) and node.keys[i] == key:
+                return node.values[i]
             return None
+        # Internal node: separator i means
+        #   children[i]   holds keys < node.keys[i]
+        #   children[i+1] holds keys >= node.keys[i]
+        # When key == node.keys[i], the key lives in the RIGHT subtree
+        # (because leaf splits keep the median in the right half).
+        if i < len(node.keys) and node.keys[i] == key:
+            i += 1
         return self._search(node.children[i], key)
 
     # --- insert ---------------------------------------------------------
@@ -85,26 +93,32 @@ class BTree:
         self._insert_nonfull(self.root, key, value)
 
     def _insert_nonfull(self, node, key, value):
-        i = len(node.keys) - 1
         if node.leaf:
-            # find slot
-            while i >= 0 and key < node.keys[i]:
-                i -= 1
-            i += 1
-            # disallow duplicate keys for now
+            # find first slot >= key (lower bound)
+            i = 0
+            while i < len(node.keys) and node.keys[i] < key:
+                i += 1
+            # duplicate -> overwrite
             if i < len(node.keys) and node.keys[i] == key:
                 node.values[i] = value
                 return
             node.keys.insert(i, key)
             node.values.insert(i, value)
         else:
-            while i >= 0 and key < node.keys[i]:
-                i -= 1
-            i += 1
+            i = 0
+            while i < len(node.keys) and node.keys[i] < key:
+                i += 1
+            # If equality, descend right (median lives in right subtree).
+            if i < len(node.keys) and node.keys[i] == key:
+                i += 1
             child = node.children[i]
             if len(child.keys) == 2 * self.t - 1:
                 self._split_child(node, i)
+                # after split, decide which side we belong on
                 if key > node.keys[i]:
+                    i += 1
+                elif key == node.keys[i]:
+                    # median goes right
                     i += 1
             self._insert_nonfull(node.children[i], key, value)
 
