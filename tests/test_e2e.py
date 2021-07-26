@@ -101,3 +101,23 @@ def test_multistatement_via_separate_calls():
     db.execute("INSERT INTO u VALUES (2, 'y');")
     _, rows = db.execute("SELECT name FROM u WHERE id = 2;")
     assert rows == [["y"]]
+
+
+def test_nulls_sort_last():
+    db = Database()
+    db.execute("CREATE TABLE t (a INTEGER)")
+    db.execute("INSERT INTO t VALUES (3)")
+    db.execute("INSERT INTO t VALUES (NULL)")
+    db.execute("INSERT INTO t VALUES (1)")
+    _, rows = db.execute("SELECT a FROM t ORDER BY a")
+    vals = [r[0] for r in rows]
+    assert vals == [1, 3, None]
+
+
+def test_update_with_arithmetic():
+    db = Database()
+    db.execute("CREATE TABLE t (id INTEGER, score INTEGER)")
+    db.execute("INSERT INTO t VALUES (1, 10)")
+    db.execute("UPDATE t SET score = score * 2 + 1 WHERE id = 1")
+    _, rows = db.execute("SELECT score FROM t WHERE id = 1")
+    assert rows == [[21]]
