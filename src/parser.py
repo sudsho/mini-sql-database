@@ -199,13 +199,31 @@ class Parser:
         return left
 
     def _parse_compare(self):
-        left = self._parse_atom()
+        left = self._parse_addsub()
         if self._check("OP"):
             op_tok = self._peek()
             if op_tok.value in ("=", "<>", "<", "<=", ">", ">="):
                 self.i += 1
-                right = self._parse_atom()
+                right = self._parse_addsub()
                 return a.BinaryOp(op_tok.value, left, right)
+        return left
+
+    def _parse_addsub(self):
+        left = self._parse_muldiv()
+        while self._check("OP") and self._peek().value in ("+", "-"):
+            op = self._peek().value
+            self.i += 1
+            right = self._parse_muldiv()
+            left = a.BinaryOp(op, left, right)
+        return left
+
+    def _parse_muldiv(self):
+        left = self._parse_atom()
+        while (self._check("OP") and self._peek().value in ("*", "/")) or self._check("STAR"):
+            op = "*" if self._check("STAR") else self._peek().value
+            self.i += 1
+            right = self._parse_atom()
+            left = a.BinaryOp(op, left, right)
         return left
 
     def _parse_atom(self):
