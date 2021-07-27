@@ -19,7 +19,9 @@ class HeapTable:
         return rid
 
     def scan(self):
-        for rid, row in self._rows:
+        # Snapshot so callers can mutate the heap during iteration.
+        # (UPDATE / DELETE both rely on this.)
+        for rid, row in list(self._rows):
             yield rid, row
 
     def update(self, rid, new_row):
