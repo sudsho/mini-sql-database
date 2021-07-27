@@ -13,7 +13,17 @@ CONT_PROMPT = "      -> "
 
 
 def _print_table(cols, rows):
+    if not cols:
+        cols = []
     if not rows:
+        # still print the header so the user sees the column shape.
+        if cols:
+            widths = [max(len(str(c)), 2) for c in cols]
+            sep = "+" + "+".join("-" * (w + 2) for w in widths) + "+"
+            head = "|" + "|".join(" " + str(c).ljust(w) + " " for c, w in zip(cols, widths)) + "|"
+            print(sep)
+            print(head)
+            print(sep)
         print("(0 rows)")
         return
     widths = [max(len(str(c)), max(len(str(r[i])) for r in rows)) for i, c in enumerate(cols)]
