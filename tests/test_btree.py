@@ -30,9 +30,9 @@ def test_insert_many_sequential():
 
 def test_insert_many_random():
     t = BTree(t=4)
+    rng = random.Random(42)
     keys = list(range(200))
-    random.seed(42)
-    random.shuffle(keys)
+    rng.shuffle(keys)
     for k in keys:
         t.insert(k, k * 10)
     for k in range(200):
