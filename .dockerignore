@@ -1,0 +1,16 @@
+.git
+.gitignore
+.github
+.idea
+.vscode
+__pycache__
+*/__pycache__
+*/*/__pycache__
+*.pyc
+.pytest_cache
+.venv
+venv
+*.db
+*.mydb
+README.md
+benchmarks/results
