@@ -95,6 +95,32 @@ mysqldb> SELECT name FROM users WHERE age > 25 ORDER BY age DESC;
 pytest -q
 ```
 
+100+ tests covering the lexer, parser, expression evaluator, B-tree, page cache,
+catalog, planner, executor, and end-to-end SQL flows.
+
+## Benchmarks (vs sqlite3)
+
+Tiny dataset benchmarks under `benchmarks/`:
+
+| Workload                | mini-sql-database | sqlite3 (`:memory:`) | ratio |
+|-------------------------|-------------------|----------------------|-------|
+| Insert 5 000 rows       | ~1.2 s            | ~0.02 s              | ~60x  |
+| 20 full scans (5 000)   | ~0.9 s            | ~0.03 s              | ~30x  |
+
+Numbers will vary by machine. Sqlite3 is C and very mature, this project is
+pure-python with no batching or compiled query plan, so the gap is expected.
+
+```
+python -m benchmarks.bench_inserts
+python -m benchmarks.bench_scan
+python -m benchmarks.bench_index_lookup
+```
+
+## CI
+
+`ci/test.yml.example` is a GitHub Actions workflow you can copy to
+`.github/workflows/test.yml`. It runs `pytest` on Python 3.8 and 3.9.
+
 ## Status
 
 Single-file in-memory tables are fully working. Persistence via the pager is wired up
