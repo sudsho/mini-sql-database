@@ -2,4 +2,6 @@
 
 __version__ = "0.1.0"
 
-from .database import Database  # noqa: F401
+from .database import Database
+
+__all__ = ["Database", "__version__"]

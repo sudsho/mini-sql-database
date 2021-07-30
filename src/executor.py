@@ -156,8 +156,6 @@ def run(stmt_or_plan, ctx):
         return _exec_create_index(stmt_or_plan, ctx)
     # else: this is a plan tree
     out = []
-    last_schema = None
-    for schema, row in _exec_plan(stmt_or_plan, ctx):
-        last_schema = schema
+    for _schema, row in _exec_plan(stmt_or_plan, ctx):
         out.append(row)
     return out, len(out)

@@ -9,7 +9,6 @@ header on top.
 """
 
 import os
-import struct
 from collections import OrderedDict
 
 
