@@ -33,6 +33,7 @@ def _exec_create(stmt, ctx):
 
 
 def _exec_insert(stmt, ctx):
+    from . import types as ty
     schema = ctx.catalog.get(stmt.table)
     table = ctx.tables[stmt.table]
     if stmt.columns is None:
@@ -40,11 +41,19 @@ def _exec_insert(stmt, ctx):
             raise ExecError(
                 "expected %d values, got %d" % (len(schema.columns), len(stmt.values))
             )
-        row = [v.value for v in stmt.values]
+        row = []
+        for v, (_, t) in zip(stmt.values, schema.columns):
+            row.append(ty.coerce(v.value, t))
     else:
+        if len(stmt.columns) != len(stmt.values):
+            raise ExecError(
+                "INSERT column/value count mismatch: %d vs %d"
+                % (len(stmt.columns), len(stmt.values))
+            )
         row = [None] * len(schema.columns)
         for col_name, lit in zip(stmt.columns, stmt.values):
-            row[schema.col_index(col_name)] = lit.value
+            idx = schema.col_index(col_name)
+            row[idx] = ty.coerce(lit.value, schema.columns[idx][1])
     table.insert(row)
     return [], 1
 
