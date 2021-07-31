@@ -1,0 +1,7 @@
+include README.md
+include LICENSE
+include requirements.txt
+include requirements-dev.txt
+include Makefile
+recursive-include examples *.sql
+recursive-include ci *.yml *.example
