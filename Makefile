@@ -1,10 +1,13 @@
-.PHONY: install test repl docker clean bench
+.PHONY: install test smoke repl docker clean bench
 
 install:
 	pip install -r requirements.txt
 
 test:
 	pytest -q
+
+smoke:
+	python scripts/smoke.py
 
 repl:
 	python -m src

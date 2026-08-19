@@ -1,2 +1,3 @@
-ply==3.11
+# The database engine itself is pure standard-library Python, no runtime deps.
+# The lexer is hand-written (no ply). pytest is only needed to run the tests.
 pytest==6.2.4

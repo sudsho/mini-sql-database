@@ -63,10 +63,58 @@ Module map:
 | `src/database.py`   | Top-level `Database` wrapper used by REPL/tests. |
 | `src/cli.py`        | The `mysqldb>` REPL. |
 
-## Install / run
+## Quick start (runs offline)
+
+No external dependencies, no network, no files on disk. The engine is pure
+standard-library Python (the lexer is hand-written, there is no `ply` runtime
+dependency), so this runs on a bare Python 3 with nothing installed:
 
 ```
-pip install -r requirements.txt
+python scripts/smoke.py
+```
+
+Real output:
+
+```
+mini-sql-database offline smoke
+==================================================
+[1] CREATE TABLE + INSERT
+  ok  row count after inserts                -> 5
+  ok  column names                           -> ['id', 'name', 'age']
+[2] SELECT with WHERE + ORDER BY + LIMIT
+  ok  top-2 oldest over 27                   -> ['carol', 'dave']
+  ok  range 28..35 (asc by insert order)     -> ['alice', 'dave', 'erin']
+[3] UPDATE
+  ok  rows updated                           -> 1
+  ok  alice aged by one                      -> [[31]]
+[4] DELETE
+  ok  rows deleted (age > 35)                -> 1
+  ok  survivors                              -> ['alice', 'bob', 'dave', 'erin']
+[5] CREATE INDEX + indexed B-tree lookup
+  ok  index lookup id=4 returns a rid        -> True
+  ok  indexed row for id=4                   -> [4, 'dave', 35]
+  ok  index lookup id=2 -> bob               -> 'bob'
+  ok  index miss for absent key              -> None
+[6] Replay bundled example script through the REPL executor
+  ok  eng by salary desc                     -> ['frank', 'bob', 'alice']
+  ok  example script ran, printed 33 lines
+==================================================
+SMOKE OK: all assertions passed
+```
+
+Same thing via make:
+
+```
+make smoke
+```
+
+## Install / run
+
+The engine needs no third-party packages; `pytest` is only needed to run the
+test suite.
+
+```
+pip install -r requirements.txt        # just pytest, for the tests
 python -m src                          # REPL
 python -m src examples/users.sql       # run a script
 ```
